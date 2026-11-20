@@ -34,6 +34,11 @@ public class HistoryFragment extends Fragment {
         setupRecyclerView();
         observeViewModel();
 
+        binding.btnGoToPlan.setOnClickListener(v -> {
+            if (getActivity() instanceof com.bilalahmad.repup.MainActivity) {
+                ((com.bilalahmad.repup.MainActivity) getActivity()).navigateToPlansSection();
+            }
+        });
         return binding.getRoot();
     }
 
@@ -53,6 +58,28 @@ public class HistoryFragment extends Fragment {
     private void setupRecyclerView() {
         binding.rvWorkoutJournal.setLayoutManager(new LinearLayoutManager(requireContext()));
         adapter = new WorkoutAdapter();
+
+        adapter.setOnItemLongClickListener(session -> {
+            new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+                    .setTitle("Delete Workout Log?")
+                    .setMessage("Are you sure you want to delete '" + session.getWorkoutTitle() + "'?")
+                    .setPositiveButton("Delete", (dialog, which) -> {
+                        viewModel.deleteSession(session);
+                        android.widget.Toast.makeText(
+                                requireContext(),
+                                "Workout log deleted",
+                                android.widget.Toast.LENGTH_SHORT
+                        ).show();
+                    })
+                    .setNegativeButton("Cancel", null)
+                    .show();
+        });
+        adapter.setOnViewWorkoutClickListener(session -> {
+            com.bilalahmad.repup.dialog.SessionDetailBottomSheet detailSheet =
+                    com.bilalahmad.repup.dialog.SessionDetailBottomSheet.newInstance(session);
+            detailSheet.show(getChildFragmentManager(), "SessionDetailBottomSheet");
+        });
+
         binding.rvWorkoutJournal.setAdapter(adapter);
     }
 

@@ -240,6 +240,72 @@ public class MainActivity extends AppCompatActivity {
 
         updateWeeklyRhythmCards(activePlan);
         updateMomentumCardUI(activePlan);
+        updatePushYourLimitCard(activePlan);
+    }
+
+    private void updatePushYourLimitCard(String activePlan) {
+        String levelText = "Intermediate";
+        int exerciseCount = 5;
+        int durationMinutes = 45;
+
+        if (activePlan.equals("Push / Pull / Legs")) {
+            levelText = "Advance";
+            exerciseCount = getTodayExerciseCountForPredefined(activePlan);
+            durationMinutes = exerciseCount * 9; // ~45–54 min
+        } else if (activePlan.equals("Full Body Foundation")) {
+            levelText = "Beginner";
+            exerciseCount = getTodayExerciseCountForPredefined(activePlan);
+            durationMinutes = exerciseCount * 8; // ~40 min
+        } else if (activePlan.equals("Upper / Lower Split")) {
+            levelText = "Intermediate";
+            exerciseCount = getTodayExerciseCountForPredefined(activePlan);
+            durationMinutes = exerciseCount * 9; // ~36–45 min
+        } else {
+            // Custom plan
+            levelText = "Custom";
+            SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+            String todayKey = getCurrentDayName();
+            String data = prefs.getString(activePlan + "_" + todayKey, "");
+
+            if (data == null || data.trim().isEmpty()) {
+                exerciseCount = 0;
+                durationMinutes = 0;
+            } else {
+                String[] parts = data.split(";");
+                int validCount = 0;
+                for (String p : parts) {
+                    if (!p.trim().isEmpty()) {
+                        validCount++;
+                    }
+                }
+                exerciseCount = validCount;
+                durationMinutes = exerciseCount * 8;
+            }
+        }
+        binding.tvHeroPlanName.setText(activePlan);
+
+        binding.tvHeroExerciseCount.setText(exerciseCount + " exercises");
+        binding.tvHeroDuration.setText(durationMinutes + " min");
+        binding.tvHeroLevel.setText(levelText);
+    }
+
+    private int getTodayExerciseCountForPredefined(String planName) {
+        String todayKey = getCurrentDayName();
+
+        if (planName.equals("Push / Pull / Legs")) {
+            if (todayKey.equals("SUN")) return 0;
+            if (todayKey.equals("MON") || todayKey.equals("THU")) return 5;
+            if (todayKey.equals("TUE") || todayKey.equals("FRI")) return 5;
+            if (todayKey.equals("WED") || todayKey.equals("SAT")) return 5;
+        } else if (planName.equals("Full Body Foundation")) {
+            if (todayKey.equals("MON") || todayKey.equals("WED") || todayKey.equals("FRI")) return 5;
+            return 0;
+        } else if (planName.equals("Upper / Lower Split")) {
+            if (todayKey.equals("MON") || todayKey.equals("THU")) return 4;
+            if (todayKey.equals("TUE") || todayKey.equals("FRI")) return 4;
+            return 0;
+        }
+        return 0;
     }
 
     private void setActiveBadge(TextView textView) {
@@ -559,6 +625,23 @@ public class MainActivity extends AppCompatActivity {
             return exerciseData.isEmpty();
         }
     }
+
+    public void navigateToPlansSection() {
+
+        binding.bottomNavigation.setSelectedItemId(R.id.nav_home);
+
+
+        binding.fragmentContainer.setVisibility(View.GONE);
+        binding.mainHomeContent.setVisibility(View.VISIBLE);
+
+
+        binding.cardPlanPpl.post(() -> {
+            android.graphics.Rect rect = new android.graphics.Rect();
+            binding.cardPlanPpl.getDrawingRect(rect);
+            binding.mainHomeContent.requestChildRectangleOnScreen(binding.cardPlanPpl, rect, false);
+        });
+    }
+
     private void loadFragment(Fragment fragment) {
         getSupportFragmentManager()
                 .beginTransaction()

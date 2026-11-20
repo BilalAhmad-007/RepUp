@@ -32,7 +32,21 @@ public class WorkoutAdapter extends RecyclerView.Adapter<WorkoutAdapter.WorkoutV
 
     @Override
     public void onBindViewHolder(@NonNull WorkoutViewHolder holder, int position) {
-        holder.bind(workoutList.get(position));
+        holder.binding.btnViewWorkout.setOnClickListener(v -> {
+            int pos = holder.getAdapterPosition();
+            if (pos != RecyclerView.NO_POSITION && viewWorkoutClickListener != null) {
+                viewWorkoutClickListener.onViewWorkoutClick(workoutList.get(pos));
+            }
+        });
+
+        holder.itemView.setOnLongClickListener(v -> {
+            int pos = holder.getAdapterPosition();
+            if (pos != RecyclerView.NO_POSITION && longClickListener != null) {
+                longClickListener.onItemLongClick(workoutList.get(pos));
+                return true;
+            }
+            return false;
+        });
     }
 
     @Override
@@ -60,5 +74,21 @@ public class WorkoutAdapter extends RecyclerView.Adapter<WorkoutAdapter.WorkoutV
             binding.tvExerciseCount.setText(session.getExerciseCount() + " exercises");
         }
     }
+    public interface OnItemLongClickListener {
+        void onItemLongClick(WorkoutSession session);
+    }
+    private OnItemLongClickListener longClickListener;
+    public void setOnItemLongClickListener(OnItemLongClickListener listener){
+        this.longClickListener=listener;
+    }
 
+    public interface OnViewWorkoutClickListener {
+        void onViewWorkoutClick(WorkoutSession session);
+    }
+
+    private OnViewWorkoutClickListener viewWorkoutClickListener;
+
+    public void setOnViewWorkoutClickListener(OnViewWorkoutClickListener listener) {
+        this.viewWorkoutClickListener = listener;
+    }
 }

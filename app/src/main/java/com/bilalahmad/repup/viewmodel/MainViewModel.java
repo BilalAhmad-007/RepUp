@@ -40,4 +40,7 @@ public class MainViewModel extends AndroidViewModel {
     public void insertWorkout(WorkoutSession session) {
         repository.insert(session);
     }
+    public void deleteSession(WorkoutSession session) {
+        repository.deleteSession(session);
+    }
 }

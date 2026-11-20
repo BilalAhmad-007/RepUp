@@ -39,4 +39,7 @@ public class WorkoutRepository {
     public void insert(WorkoutSession session) {
         AppDatabase.databaseWriteExecutor.execute(() -> workoutDao.insertWorkout(session));
     }
+    public void deleteSession(WorkoutSession session) {
+        AppDatabase.databaseWriteExecutor.execute(() -> workoutDao.deleteSession(session));
+    }
 }

@@ -3,6 +3,7 @@ package com.bilalahmad.repup.database;
 
 import androidx.lifecycle.LiveData;
 import androidx.room.Dao;
+import androidx.room.Delete;
 import androidx.room.Insert;
 import androidx.room.Query;
 
@@ -22,5 +23,8 @@ public interface WorkoutDao {
 
     @Query("SELECT SUM(durationMinutes) FROM workout_sessions")
     LiveData<Integer> getTotalDurationMinutes();
+
+    @Delete
+    void deleteSession(WorkoutSession session);
 
 }

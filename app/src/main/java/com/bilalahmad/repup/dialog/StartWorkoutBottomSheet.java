@@ -71,43 +71,41 @@ public class StartWorkoutBottomSheet extends BottomSheetDialogFragment {
         binding.rvWorkoutExercises.setAdapter(adapter);
 
         binding.btnSaveWorkout.setOnClickListener(v -> {
-            
-            int totalExercisesRecorded = exerciseList.size();
-            int totalSetsRecorded = 0;
-
+            int filledSetsCount = 0;
             for (ExerciseItem item : exerciseList) {
                 for (String rep : item.sets) {
-                    if (!rep.trim().isEmpty()) {
-                        totalSetsRecorded++;
+                    if (rep != null && !rep.trim().isEmpty()) {
+                        filledSetsCount++;
                     }
                 }
             }
 
-            if (totalSetsRecorded == 0) {
-                android.widget.Toast.makeText(requireContext(), "Please enter reps for at least one set", android.widget.Toast.LENGTH_SHORT).show();
-                return;
-            }
-
-            com.bilalahmad.repup.viewmodel.MainViewModel viewModel = new androidx.lifecycle.ViewModelProvider(requireActivity()).get(com.bilalahmad.repup.viewmodel.MainViewModel.class);
-
-
-            String workoutTitle = binding.tvWorkoutTitle.getText().toString();
+            String workoutTitle = activePlan + " · " + todayKey;
             String muscleGroup = activePlan;
-            int estimatedDuration = exerciseList.size() * 8;
+            int exerciseCount = exerciseList.size();
+            int estimatedDuration = exerciseCount * 8;
             long timestamp = System.currentTimeMillis();
-
 
             WorkoutSession session = new WorkoutSession(
                     workoutTitle,
                     muscleGroup,
-                    totalExercisesRecorded,
+                    exerciseCount,
                     estimatedDuration,
                     timestamp
             );
 
-            viewModel.insertWorkout(session);
+            com.bilalahmad.repup.viewmodel.MainViewModel mainViewModel =
+                    new androidx.lifecycle.ViewModelProvider(requireActivity())
+                            .get(com.bilalahmad.repup.viewmodel.MainViewModel.class);
 
-            android.widget.Toast.makeText(requireContext(), "Workout saved successfully!", android.widget.Toast.LENGTH_SHORT).show();
+
+            mainViewModel.insertWorkout(session);
+
+            android.widget.Toast.makeText(
+                    requireContext(),
+                    "Workout saved (" + filledSetsCount + " sets logged)",
+                    android.widget.Toast.LENGTH_SHORT
+            ).show();
             dismiss();
         });
     }
@@ -233,12 +231,37 @@ public class StartWorkoutBottomSheet extends BottomSheetDialogFragment {
                 );
 
                 setBinding.tvSetNumber.setText(String.format(Locale.US, "%02d", (i + 1)));
+                if (setBinding.etActualReps.getTag() instanceof android.text.TextWatcher) {
+                    setBinding.etActualReps.removeTextChangedListener((android.text.TextWatcher) setBinding.etActualReps.getTag());
+                }
                 setBinding.etActualReps.setText(item.sets.get(i));
 
+                android.text.TextWatcher repsWatcher = new android.text.TextWatcher() {
+                    @Override
+                    public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+
+                    @Override
+                    public void onTextChanged(CharSequence s, int start, int before, int count) {
+                        if (setIndex < item.sets.size()) {
+                            item.sets.set(setIndex, s.toString());
+                        }
+                    }
+
+                    @Override
+                    public void afterTextChanged(android.text.Editable s) {}
+                };
+
+                setBinding.etActualReps.addTextChangedListener(repsWatcher);
+                setBinding.etActualReps.setTag(repsWatcher);
+
                 setBinding.btnDeleteSet.setOnClickListener(v -> {
-                    if (item.sets.size() > 1) {
-                        item.sets.remove(setIndex);
-                        notifyItemChanged(position);
+                    int currentPos = holder.getAdapterPosition();
+                    if (currentPos != RecyclerView.NO_POSITION) {
+                        ExerciseItem currentItem = items.get(currentPos);
+                        if (currentItem.sets.size() > 1 && setIndex < currentItem.sets.size()) {
+                            currentItem.sets.remove(setIndex);
+                            notifyItemChanged(currentPos);
+                        }
                     }
                 });
 
@@ -246,8 +269,11 @@ public class StartWorkoutBottomSheet extends BottomSheetDialogFragment {
             }
 
             holder.binding.btnAddSet.setOnClickListener(v -> {
-                item.sets.add("");
-                notifyItemChanged(position);
+                int currentPos = holder.getAdapterPosition();
+                if (currentPos != RecyclerView.NO_POSITION) {
+                    items.get(currentPos).sets.add("");
+                    notifyItemChanged(currentPos);
+                }
             });
         }
 
