@@ -1,6 +1,7 @@
 package com.bilalahmad.repup.database;
 
 import androidx.room.Entity;
+import androidx.room.Ignore;
 import androidx.room.PrimaryKey;
 
 @Entity(tableName = "workout_sessions")
@@ -12,15 +13,33 @@ public class WorkoutSession {
     private String muscleGroup;  // e.g., "Chest, Shoulders, Triceps"
     private int exerciseCount;   // e.g., 6
     private int durationMinutes; // e.g., 48
-    private long timestamp;      // System timestamp when workout was logged
+    private long timestamp;// System timestamp when workout was logged
 
+    private String setsBreakdown;
     // Constructor
+    @Ignore
     public WorkoutSession(String workoutTitle, String muscleGroup, int exerciseCount, int durationMinutes, long timestamp) {
         this.workoutTitle = workoutTitle;
         this.muscleGroup = muscleGroup;
         this.exerciseCount = exerciseCount;
         this.durationMinutes = durationMinutes;
         this.timestamp = timestamp;
+    }
+    public WorkoutSession(String workoutTitle, String muscleGroup, int exerciseCount, int durationMinutes, long timestamp, String setsBreakdown) {
+        this.workoutTitle = workoutTitle;
+        this.muscleGroup = muscleGroup;
+        this.exerciseCount = exerciseCount;
+        this.durationMinutes = durationMinutes;
+        this.timestamp = timestamp;
+        this.setsBreakdown = setsBreakdown;
+    }
+
+    public String getSetsBreakdown() {
+        return setsBreakdown;
+    }
+
+    public void setSetsBreakdown(String setsBreakdown) {
+        this.setsBreakdown = setsBreakdown;
     }
 
     // Getters and Setters

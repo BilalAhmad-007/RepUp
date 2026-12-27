@@ -32,6 +32,9 @@ public class WorkoutAdapter extends RecyclerView.Adapter<WorkoutAdapter.WorkoutV
 
     @Override
     public void onBindViewHolder(@NonNull WorkoutViewHolder holder, int position) {
+        WorkoutSession currentSession = workoutList.get(position);
+        holder.bind(currentSession);
+
         holder.binding.btnViewWorkout.setOnClickListener(v -> {
             int pos = holder.getAdapterPosition();
             if (pos != RecyclerView.NO_POSITION && viewWorkoutClickListener != null) {
@@ -70,8 +73,12 @@ public class WorkoutAdapter extends RecyclerView.Adapter<WorkoutAdapter.WorkoutV
         public void bind(WorkoutSession session) {
             binding.tvWorkoutTitle.setText(session.getWorkoutTitle());
             binding.tvWorkoutDate.setText(dateFormat.format(new Date(session.getTimestamp())));
-            binding.tvDuration.setText("Duration · " + session.getDurationMinutes() + " min");
-            binding.tvExerciseCount.setText(session.getExerciseCount() + " exercises");
+
+            int exerciseCount = resolveExerciseCount(session);
+            String durationText = formatDuration(session.getDurationMinutes());
+
+            binding.tvDuration.setText("Duration · " + durationText);
+            binding.tvExerciseCount.setText(exerciseCount + (exerciseCount == 1 ? " exercise" : " exercises"));
         }
     }
     public interface OnItemLongClickListener {
@@ -91,4 +98,33 @@ public class WorkoutAdapter extends RecyclerView.Adapter<WorkoutAdapter.WorkoutV
     public void setOnViewWorkoutClickListener(OnViewWorkoutClickListener listener) {
         this.viewWorkoutClickListener = listener;
     }
+
+    private int resolveExerciseCount(WorkoutSession session) {
+        String breakdown = session.getSetsBreakdown();
+        if (breakdown != null && !breakdown.trim().isEmpty()) {
+            int count = 0;
+            String[] blocks = breakdown.split("\\|");
+            for (String block : blocks) {
+                String[] parts = block.split(":", 2);
+                if (!parts[0].trim().isEmpty()) {
+                    count++;
+                }
+            }
+            if (count > 0) {
+                return count;
+            }
+        }
+        return Math.max(0, session.getExerciseCount());
+    }
+
+    private String formatDuration(int minutes) {
+        int safeMin = Math.max(0, minutes);
+        if (safeMin < 60) {
+            return safeMin + " min";
+        }
+        int hrs = safeMin / 60;
+        int remMin = safeMin % 60;
+        return remMin == 0 ? (hrs + " hr") : (hrs + " hr " + remMin + " min");
+    }
+
 }

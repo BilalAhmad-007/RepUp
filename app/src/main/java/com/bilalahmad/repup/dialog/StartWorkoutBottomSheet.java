@@ -86,12 +86,15 @@ public class StartWorkoutBottomSheet extends BottomSheetDialogFragment {
             int estimatedDuration = exerciseCount * 8;
             long timestamp = System.currentTimeMillis();
 
+            StringBuilder breakdownBuilder = createBreakdownBuilder(exerciseList);
+
             WorkoutSession session = new WorkoutSession(
                     workoutTitle,
                     muscleGroup,
                     exerciseCount,
                     estimatedDuration,
-                    timestamp
+                    timestamp,
+                    breakdownBuilder.toString()
             );
 
             com.bilalahmad.repup.viewmodel.MainViewModel mainViewModel =
@@ -108,6 +111,22 @@ public class StartWorkoutBottomSheet extends BottomSheetDialogFragment {
             ).show();
             dismiss();
         });
+    }
+
+    private static StringBuilder createBreakdownBuilder(List<ExerciseItem> exerciseList) {
+        StringBuilder breakdownBuilder = new StringBuilder();
+        for (int i = 0; i < exerciseList.size(); i++) {
+            ExerciseItem item = exerciseList.get(i);
+            if (i > 0) breakdownBuilder.append("|");
+            breakdownBuilder.append(item.name).append(":");
+
+            for (int s = 0; s < item.sets.size(); s++) {
+                if (s > 0) breakdownBuilder.append(",");
+                String repVal = item.sets.get(s) != null ? item.sets.get(s).trim() : "";
+                breakdownBuilder.append(repVal);
+            }
+        }
+        return breakdownBuilder;
     }
 
     private List<ExerciseItem> loadActiveDayExercises() {

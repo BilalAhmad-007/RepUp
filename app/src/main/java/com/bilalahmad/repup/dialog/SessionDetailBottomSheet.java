@@ -11,7 +11,6 @@ import android.widget.LinearLayout;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import com.bilalahmad.repup.R;
 import com.bilalahmad.repup.database.WorkoutSession;
 import com.bilalahmad.repup.databinding.BottomSheetSessionDetailBinding;
 import com.bilalahmad.repup.databinding.ItemSessionExerciseDetailBinding;
@@ -32,6 +31,7 @@ public class SessionDetailBottomSheet extends BottomSheetDialogFragment {
     private static final String ARG_EX_COUNT = "arg_ex_count";
     private static final String ARG_DURATION = "arg_duration";
     private static final String ARG_TIMESTAMP = "arg_timestamp";
+    private static final String ARG_BREAKDOWN = "arg_breakdown";
 
     private BottomSheetSessionDetailBinding binding;
 
@@ -43,6 +43,7 @@ public class SessionDetailBottomSheet extends BottomSheetDialogFragment {
         args.putInt(ARG_EX_COUNT, session.getExerciseCount());
         args.putInt(ARG_DURATION, session.getDurationMinutes());
         args.putLong(ARG_TIMESTAMP, session.getTimestamp());
+        args.putString(ARG_BREAKDOWN, session.getSetsBreakdown());
         sheet.setArguments(args);
         return sheet;
     }
@@ -66,23 +67,23 @@ public class SessionDetailBottomSheet extends BottomSheetDialogFragment {
         String planName = args.getString(ARG_PLAN, "Push / Pull / Legs");
         int durationMin = args.getInt(ARG_DURATION, 45);
         long timestamp = args.getLong(ARG_TIMESTAMP, System.currentTimeMillis());
+        String breakdown = args.getString(ARG_BREAKDOWN, "");
 
         String formattedDate = new SimpleDateFormat("MMMM d, yyyy", Locale.US).format(new Date(timestamp));
         binding.tvSessionSubtitle.setText(title);
         binding.tvSessionMeta.setText(formattedDate + " · " + durationMin + " min");
 
-        List<String> exerciseNames = resolveExercisesForSession(planName, title, args.getInt(ARG_EX_COUNT, 5));
+        List<ParsedExercise> parsedExercises = parseBreakdownOrFallback(
+                breakdown, planName, title, args.getInt(ARG_EX_COUNT, 5)
+        );
 
         int totalSets = 0;
         int totalReps = 0;
         binding.layoutExerciseDetailsContainer.removeAllViews();
 
-        for (int i = 0; i < exerciseNames.size(); i++) {
-            String exName = exerciseNames.get(i);
-
-            // Default 3 sets with progressive reps; can be wired to saved per-set reps if stored
-            List<Integer> currentSets = Arrays.asList(10, 9, 8);
-            List<Integer> prevSets = Arrays.asList(9, 8, 7);
+        for (ParsedExercise ex : parsedExercises) {
+            List<Integer> currentSets = ex.repsList;
+            List<Integer> prevSets = buildBaselinePreviousSets(currentSets.size());
 
             int exCurrentSum = 0;
             int exPrevSum = 0;
@@ -96,7 +97,7 @@ public class SessionDetailBottomSheet extends BottomSheetDialogFragment {
                     getLayoutInflater(), binding.layoutExerciseDetailsContainer, false
             );
 
-            cardBinding.tvDetailExerciseName.setText(exName);
+            cardBinding.tvDetailExerciseName.setText(ex.name);
             cardBinding.layoutSetRows.removeAllViews();
 
             for (int s = 0; s < currentSets.size(); s++) {
@@ -106,16 +107,15 @@ public class SessionDetailBottomSheet extends BottomSheetDialogFragment {
                 rowBinding.tvSetLabel.setText("Set " + (s + 1));
                 rowBinding.tvSetRepsValue.setText(String.valueOf(currentSets.get(s)));
 
+                cardBinding.layoutSetRows.addView(rowBinding.getRoot());
+
                 if (s < currentSets.size() - 1) {
                     View divider = new View(requireContext());
                     divider.setLayoutParams(new LinearLayout.LayoutParams(
                             ViewGroup.LayoutParams.MATCH_PARENT, 1
                     ));
                     divider.setBackgroundColor(0xFFE5E7EB);
-                    cardBinding.layoutSetRows.addView(rowBinding.getRoot());
                     cardBinding.layoutSetRows.addView(divider);
-                } else {
-                    cardBinding.layoutSetRows.addView(rowBinding.getRoot());
                 }
             }
 
@@ -134,9 +134,64 @@ public class SessionDetailBottomSheet extends BottomSheetDialogFragment {
             binding.layoutExerciseDetailsContainer.addView(cardBinding.getRoot());
         }
 
-        binding.tvSummaryExercises.setText(String.valueOf(exerciseNames.size()));
+        binding.tvSummaryExercises.setText(String.valueOf(parsedExercises.size()));
         binding.tvSummarySets.setText(String.valueOf(totalSets));
         binding.tvSummaryTotalReps.setText(String.valueOf(totalReps));
+    }
+
+    private static class ParsedExercise {
+        final String name;
+        final List<Integer> repsList;
+
+        ParsedExercise(String name, List<Integer> repsList) {
+            this.name = name;
+            this.repsList = repsList;
+        }
+    }
+
+    private List<ParsedExercise> parseBreakdownOrFallback(String breakdown, String planName, String title, int fallbackCount) {
+        List<ParsedExercise> list = new ArrayList<>();
+
+        if (breakdown != null && !breakdown.trim().isEmpty()) {
+            String[] exerciseBlocks = breakdown.split("\\|");
+            for (String block : exerciseBlocks) {
+                String[] parts = block.split(":", 2);
+                String exName = parts[0].trim();
+                if (exName.isEmpty()) continue;
+
+                List<Integer> reps = new ArrayList<>();
+                if (parts.length == 2 && !parts[1].trim().isEmpty()) {
+                    String[] rawReps = parts[1].split(",");
+                    for (String r : rawReps) {
+                        try {
+                            reps.add(Integer.parseInt(r.trim()));
+                        } catch (NumberFormatException ignored) {
+                            reps.add(0);
+                        }
+                    }
+                }
+                if (reps.isEmpty()) {
+                    reps.add(0);
+                }
+                list.add(new ParsedExercise(exName, reps));
+            }
+            if (!list.isEmpty()) {
+                return list;
+            }
+        }
+
+        for (String exName : resolveExercisesForSession(planName, title, fallbackCount)) {
+            list.add(new ParsedExercise(exName, new ArrayList<>(Arrays.asList(0, 0, 0))));
+        }
+        return list;
+    }
+
+    private List<Integer> buildBaselinePreviousSets(int setCount) {
+        List<Integer> prev = new ArrayList<>();
+        for (int i = 0; i < setCount; i++) {
+            prev.add(0);
+        }
+        return prev;
     }
 
     private List<String> resolveExercisesForSession(String planName, String title, int fallbackCount) {

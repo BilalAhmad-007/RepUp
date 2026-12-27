@@ -89,21 +89,42 @@ public class HistoryFragment extends Fragment {
         viewModel.getAllWorkouts().observe(getViewLifecycleOwner(), workouts -> {
             if (workouts != null) {
                 adapter.setWorkouts(workouts);
-            }
-        });
+                // 1. Total workouts
+                int totalWorkouts = workouts.size();
+                binding.tvTotalWorkoutsCount.setText(String.valueOf(totalWorkouts));
 
-        viewModel.getTotalWorkoutsCount().observe(getViewLifecycleOwner(), count -> {
-            if (count != null) {
-                binding.tvTotalWorkoutsCount.setText(String.valueOf(count));
-            }
-        });
+                // 2. Time invested (in hours) & 3. Exercises completed
+                int totalMinutes = 0;
+                int totalExercisesCompleted = 0;
 
-        viewModel.getTotalDurationMinutes().observe(getViewLifecycleOwner(), minutes -> {
-            if (minutes != null) {
-                double hours = minutes / 60.0;
+                for (com.bilalahmad.repup.database.WorkoutSession session : workouts) {
+                    totalMinutes += session.getDurationMinutes();
+                    totalExercisesCompleted += countExercisesInSession(session);
+                }
+
+                double hours = totalMinutes / 60.0;
                 binding.tvTotalTimeInvested.setText(String.format(Locale.US, "%.1f", hours));
+                binding.tvTotalExercisesCount.setText(String.valueOf(totalExercisesCompleted));
             }
         });
+    }
+
+    private int countExercisesInSession(com.bilalahmad.repup.database.WorkoutSession session) {
+        String breakdown = session.getSetsBreakdown();
+        if (breakdown != null && !breakdown.trim().isEmpty()) {
+            int count = 0;
+            String[] blocks = breakdown.split("\\|");
+            for (String block : blocks) {
+                String[] parts = block.split(":", 2);
+                if (!parts[0].trim().isEmpty()) {
+                    count++;
+                }
+            }
+            if (count > 0) {
+                return count;
+            }
+        }
+        return Math.max(0, session.getExerciseCount());
     }
 
     @Override

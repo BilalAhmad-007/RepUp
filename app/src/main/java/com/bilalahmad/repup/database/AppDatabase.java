@@ -12,7 +12,7 @@ import com.bilalahmad.repup.data.entity.UserMetricEntity;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-@Database(entities = {WorkoutSession.class, UserMetricEntity.class}, version = 3, exportSchema = false)
+@Database(entities = {WorkoutSession.class, UserMetricEntity.class}, version = 4, exportSchema = false)
 public abstract class AppDatabase extends RoomDatabase {
     public abstract WorkoutDao workoutDao();
     public abstract UserMetricDao userMetricDao();

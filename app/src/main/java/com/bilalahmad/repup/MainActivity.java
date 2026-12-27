@@ -1,14 +1,20 @@
 package com.bilalahmad.repup;
 
 import android.content.SharedPreferences;
+import android.graphics.Color;
 import android.os.Bundle;
+import android.util.Log;
+import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.view.inputmethod.EditorInfo;
+import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
 
 
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
 import androidx.core.view.ViewCompat;
@@ -16,6 +22,7 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 
+import com.bilalahmad.repup.databinding.DialogUsernameSetupBinding;
 import com.bilalahmad.repup.adapter.WeeklyRhythmAdapter;
 import com.bilalahmad.repup.database.WorkoutSession;
 import com.bilalahmad.repup.databinding.ActivityMainBinding;
@@ -29,6 +36,7 @@ import com.bilalahmad.repup.viewmodel.MainViewModel;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 
@@ -69,6 +77,77 @@ public class MainActivity extends AppCompatActivity {
         updatePlanCardsUI(currentActivePlan);
         loadCustomPlanCardsUI();
 
+        setupUsername();
+
+    }
+    private void setupUsername() {
+        android.util.Log.d("REPUP_DEBUG", "setupUsername called");
+        SharedPreferences prefs = getSharedPreferences("RepUpPrefs", MODE_PRIVATE);
+        String savedName = prefs.getString("user_name", "").trim();
+
+        if (!savedName.isEmpty()) {
+            binding.tvAvatar.setText(savedName.substring(0, 1).toUpperCase(Locale.US));
+            binding.tvGreeting.setText("GOOD TO SEE YOU, " + savedName.toUpperCase(Locale.US));
+        }
+
+        Runnable openDialog = () -> {
+            DialogUsernameSetupBinding dialogBinding = DialogUsernameSetupBinding.inflate(getLayoutInflater());
+            String currentName = prefs.getString("user_name", "").trim();
+            boolean isEditing = !currentName.isEmpty();
+
+            if (isEditing) {
+                dialogBinding.etUsernameInput.setText(currentName);
+                dialogBinding.etUsernameInput.setSelection(currentName.length());
+            }
+
+            AlertDialog dialog = new AlertDialog.Builder(this)
+                    .setView(dialogBinding.getRoot())
+                    .setCancelable(isEditing)
+                    .create();
+
+            Runnable saveNameAction = () -> {
+                String name = dialogBinding.etUsernameInput.getText() != null
+                        ? dialogBinding.etUsernameInput.getText().toString().trim()
+                        : "";
+                if (name.isEmpty()) {
+                    dialogBinding.tilUsername.setError("Enter Your Name !");
+                    return;
+                }
+                dialogBinding.tilUsername.setError(null);
+                prefs.edit().putString("user_name", name).apply();
+                binding.tvAvatar.setText(name.substring(0, 1).toUpperCase(Locale.US));
+                binding.tvGreeting.setText("GOOD TO SEE YOU, " + name.toUpperCase(Locale.US));
+                dialog.dismiss();
+            };
+
+            dialogBinding.btnSaveUsername.setOnClickListener(v -> saveNameAction.run());
+
+            dialogBinding.etUsernameInput.setOnEditorActionListener((tv, actionId, event) -> {
+                if (actionId == EditorInfo.IME_ACTION_DONE
+                        || (event != null && event.getKeyCode() == KeyEvent.KEYCODE_ENTER && event.getAction() == KeyEvent.ACTION_DOWN)) {
+                    saveNameAction.run();
+                    return true;
+                }
+                return false;
+            });
+
+            dialog.show();
+            if (dialog.getWindow() != null) {
+                dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+            }
+        };
+
+        binding.tvAvatar.setClickable(true);
+        binding.tvAvatar.setFocusable(true);
+        binding.tvAvatar.bringToFront();
+        binding.tvAvatar.setOnClickListener(v -> {
+            Log.d("REPUP_DEBUG", "Avatar clicked!");
+            openDialog.run();
+        });
+
+        if (savedName.isEmpty()) {
+            openDialog.run();
+        }
     }
     private void setupWeeklyRhythmRecyclerView() {
         weeklyAdapter = new WeeklyRhythmAdapter();

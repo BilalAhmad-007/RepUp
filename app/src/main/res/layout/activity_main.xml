@@ -75,6 +75,7 @@
                     android:layout_marginEnd="12dp"
                     android:background="@drawable/bg_avatar_circle"
                     android:padding="10dp"
+                    android:visibility="gone"
                     android:src="@drawable/ic_notification"
                     app:tint="@color/text_dark" />
 
@@ -85,6 +86,8 @@
                     android:background="@drawable/bg_avatar_circle"
                     android:gravity="center"
                     android:text="A"
+                    android:clickable="true"
+                    android:focusable="true"
                     android:textColor="@color/text_dark"
                     android:textSize="16sp"
                     android:textStyle="bold" />
@@ -111,6 +114,7 @@
 
                 <!-- GREETING -->
                 <TextView
+                    android:id="@+id/tv_greeting"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:letterSpacing="0.09"

@@ -16,6 +16,7 @@
 
 
         <RelativeLayout
+            android:id="@+id/jouranl_main_container"
             android:layout_width="match_parent"
             android:layout_height="wrap_content">
 
@@ -71,8 +72,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_alignParentEnd="true"
-                android:layout_centerVertical="true"
-                android:layout_marginTop="3dp"
+                android:layout_marginTop="30dp"
                 android:background="@drawable/bg_outline_button"
                 android:paddingHorizontal="10dp"
                 android:paddingVertical="4dp"

@@ -51,6 +51,7 @@
             android:orientation="horizontal">
 
             <androidx.cardview.widget.CardView
+
                 android:layout_width="0dp"
                 android:layout_height="120dp"
                 android:layout_marginEnd="8dp"
@@ -60,6 +61,7 @@
                 app:cardElevation="1dp">
 
                 <LinearLayout
+
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:gravity="center_vertical"
@@ -94,6 +96,7 @@
 
 
             <androidx.cardview.widget.CardView
+
                 android:layout_width="0dp"
                 android:layout_height="120dp"
                 android:layout_marginHorizontal="4dp"
@@ -103,6 +106,7 @@
                 app:cardElevation="1dp">
 
                 <LinearLayout
+
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:gravity="center_vertical"
@@ -137,6 +141,7 @@
 
 
             <androidx.cardview.widget.CardView
+
                 android:layout_width="0dp"
                 android:layout_height="120dp"
                 android:layout_marginStart="8dp"
